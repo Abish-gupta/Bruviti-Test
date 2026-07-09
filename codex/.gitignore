@@ -15,6 +15,7 @@ storage/
 .env
 .env.*
 logs/
+docs_site/
 *.wav
 *.mp3
 # OS
