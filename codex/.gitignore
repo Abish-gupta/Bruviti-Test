@@ -13,6 +13,8 @@ storage/
 *.sqlite
 *.db
 .env
+.env.*
+logs/
 *.wav
 *.mp3
 # OS
