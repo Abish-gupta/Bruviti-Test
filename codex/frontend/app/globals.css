@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: #1b2630;
+  background:
+    radial-gradient(circle at 14% 12%, rgba(255, 107, 53, 0.18), transparent 22rem),
+    linear-gradient(135deg, #f7f3e8 0%, #edf3f4 52%, #d9e6ea 100%);
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+::selection {
+  background: #ff6b35;
+  color: #fffaf0;
+}

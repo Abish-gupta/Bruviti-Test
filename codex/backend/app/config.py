@@ -96,13 +96,19 @@ class Settings:
     request_timeout_s: float = float(os.getenv("DIS_LLM_TIMEOUT", "120"))
     max_retries: int = int(os.getenv("DIS_LLM_RETRIES", "6"))  # 429s on subscription plan
 
-    # Ingestion / OCR
-    ocr_dpi: int = int(os.getenv("DIS_OCR_DPI", "150"))
+    # Ingestion / OCR. We render each page to a target long-edge pixel size
+    # rather than a fixed DPI, so tiny "thumbnail" page boxes (like the sample's
+    # 1-inch pages that window a huge screenshot) and normal letter pages both
+    # come out legible at roughly Claude vision's optimal resolution (~1568px).
+    ocr_target_px: int = int(os.getenv("DIS_OCR_TARGET_PX", "1600"))
+    ocr_min_dpi: int = 110
+    ocr_max_dpi: int = 1700
     embedded_text_min_chars: int = 40  # per page: below this we OCR the image
 
-    # Retrieval
-    chunk_target_tokens: int = 950
-    chunk_overlap_tokens: int = 150
+    # Retrieval. Token counts here are word counts (see chunking.approx_tokens).
+    # A modest target keeps most pages to a single, topic-coherent chunk.
+    chunk_target_tokens: int = 220
+    chunk_overlap_tokens: int = 40
     retrieval_top_k: int = 8
 
     # Concurrency

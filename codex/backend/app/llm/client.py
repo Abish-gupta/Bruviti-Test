@@ -22,10 +22,7 @@ from typing import Any, AsyncIterator, Sequence
 import anthropic
 
 from app.config import Credential, get_settings, resolve_credential
-from app.llm.models import model_for
-
-# Messages the model may return that we treat as retryable.
-_RETRYABLE = (anthropic.APIStatusError, anthropic.APIConnectionError, anthropic.RateLimitError)
+from app.llm.models import ModelTier, model_for, model_for_tier
 
 
 class LLMClient:
@@ -154,14 +151,38 @@ class LLMClient:
             max_tokens=max_tokens,
             temperature=temperature,
         )
+        try:
+            async for text in self._stream_once(kwargs):
+                yield text
+        except anthropic.RateLimitError:
+            fast = model_for_tier(ModelTier.FAST)
+            if kwargs["model"] == fast:
+                raise LLMError("Rate limited (fast model). Please retry shortly.")
+            kwargs["model"] = fast
+            async for text in self._stream_once(kwargs):
+                yield text
+
+    async def _stream_once(self, kwargs: dict[str, Any]) -> AsyncIterator[str]:
         async with self._client.messages.stream(**kwargs) as stream:
             async for text in stream.text_stream:
                 yield text
 
     # ── internals ──────────────────────────────────────────────────────────────
     async def _create(self, **kwargs: Any):
+        """Create a message, falling back to the FAST model if the requested one
+        is rate-limited. On this subscription plan sonnet/opus throttle hard, so
+        a graceful downgrade keeps the app responsive instead of erroring."""
+        fast = model_for_tier(ModelTier.FAST)
         try:
             return await self._client.messages.create(**_create_kwargs(**kwargs))
+        except anthropic.RateLimitError:
+            if kwargs.get("model") == fast:
+                raise LLMError("Rate limited (fast model). Please retry shortly.")
+            kwargs["model"] = fast
+            try:
+                return await self._client.messages.create(**_create_kwargs(**kwargs))
+            except anthropic.APIStatusError as exc:
+                raise LLMError(f"Anthropic API error {exc.status_code}: {exc.message}") from exc
         except anthropic.APIStatusError as exc:  # surface a clean error upward
             raise LLMError(f"Anthropic API error {exc.status_code}: {exc.message}") from exc
 

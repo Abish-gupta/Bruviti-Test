@@ -13,6 +13,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
+from app.api.routes_documents import router as documents_router
+from app.api.routes_jobs import router as jobs_router
 from app.config import CredentialError, ensure_dirs, get_settings, resolve_credential
 from app.storage.db import init_db
 
@@ -37,6 +39,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(documents_router)
+app.include_router(jobs_router)
 
 
 @app.get("/health", tags=["system"])
