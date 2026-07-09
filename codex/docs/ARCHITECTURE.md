@@ -99,12 +99,19 @@ or pages; the API formats them as document name, page number, and snippet.
 PDF processing is OCR-first because the provided sample is image-based. Each
 page follows the same pipeline:
 
-1. Hash page content and check cache.
-2. Use embedded text when it is substantial enough.
-3. Render scanned or low-text pages with PyMuPDF.
-4. OCR the rendered page through Claude vision.
-5. Persist normalized text, layout hints, page image reference, and cache status.
-6. Chunk into overlapped, page-anchored evidence units.
+1. Use embedded text when it is substantial enough.
+2. Otherwise render the page with PyMuPDF to a **target long-edge pixel size
+   (~1600px)**, deriving DPI per page. This is essential: the sample's pages are
+   1-inch boxes that window one 1226×66,447px screenshot — a fixed DPI produces
+   illegible thumbnails and hallucinated OCR, while target-pixel rendering keeps
+   both tiny boxes and normal pages near Claude vision's optimal resolution.
+3. OCR the rendered page through Claude vision (cached by image hash).
+4. Persist normalized text, page image reference, and method (embedded|ocr).
+5. Chunk into page-anchored evidence units so every citation resolves to one page.
+
+Retrieval fuses deterministic **BM25** with optional dense embeddings
+(fastembed, ONNX) via **Reciprocal Rank Fusion**, degrading to BM25 alone when
+embeddings are unavailable.
 
 Global artifacts use map-reduce so long documents do not exceed context limits:
 chunk or page map steps run with a cheaper model, then a higher-quality reduce
@@ -144,22 +151,25 @@ reduced motion support, and citation links that expose page/snippet context.
 
 ## API Surface
 
+As built:
+
 ```
-POST   /api/documents                 upload PDFs -> document records
-GET    /api/documents                 list documents and processing status
-GET    /api/documents/{id}            document detail, pages, artifacts
-POST   /api/documents/{id}/process    start ingestion -> job_id
-POST   /api/artifacts                 generate artifact -> job_id
-GET    /api/artifacts/{id}            artifact content and citations
-GET    /api/artifacts/{id}/download   download summary/script/quiz/audio
-POST   /api/qa                        grounded single or multi-doc answer
-GET    /api/jobs/{id}                 polling job status
-GET    /api/jobs/{id}/events          SSE progress stream
-GET    /docs                          FastAPI OpenAPI docs
+POST   /api/documents                        upload one or more PDFs -> document records
+GET    /api/documents                        list documents and processing status
+GET    /api/documents/{id}                   document detail
+POST   /api/documents/{id}/process           start ingestion -> job_id
+GET    /api/jobs/{id}                         poll job status
+POST   /api/artifacts/{doc}/{kind}           generate artifact (summary|quiz|script|audio)
+GET    /api/artifacts/{doc}/{kind}           artifact content and citations
+GET    /api/artifacts/{doc}/{kind}/download  download the artifact
+POST   /api/qa                               grounded single or multi-doc answer + citations
+GET    /health                               liveness + credential readiness
+GET    /docs                                 FastAPI OpenAPI docs
 ```
 
-Slow endpoints return `job_id`. Completed jobs link to created artifacts or
-document processing results.
+Slow endpoints return a `job_id`; the frontend polls `/api/jobs/{id}`. The engine
+also exposes a streaming grounded-answer generator (SSE) and mind map / slides /
+ELI generators, wired incrementally into the routes above.
 
 ## Assumptions
 
