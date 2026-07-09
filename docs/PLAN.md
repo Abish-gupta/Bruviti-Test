@@ -80,13 +80,13 @@ SQLite for metadata (documents, chunks index, jobs, artifacts); a per-document
 filesystem workspace for uploads, page images, extracted text, artifacts, audio.
 Simple, inspectable, zero external services.
 
-### 1.12 Web stack — FastAPI + React/Vite/TS/Tailwind
+### 1.12 Web stack — FastAPI + Next.js/React/TS/Tailwind
 FastAPI: async, auto **OpenAPI docs** (satisfies "REST APIs" + documentation),
-great PDF/AI ecosystem. React + Vite + TypeScript + Tailwind for a polished,
-responsive UI, **built and served as static files by FastAPI** so the whole app
-runs from one `uvicorn` process on port 8000 (Vite on 5173 for dev). Frontend
-follows the installed `frontend-design` skill for a distinctive, accessible
-identity.
+great PDF/AI ecosystem. Next.js App Router + React + TypeScript + Tailwind for a
+polished, responsive UI on port 3000, with FastAPI on port 8000 as the source of
+truth. Next API routes stay thin and are used only for proxying/CORS/streaming
+when useful. Frontend follows the installed `frontend-design` skill for a
+distinctive, accessible identity.
 
 ---
 
@@ -123,9 +123,35 @@ backend/app/
     routes_artifacts.py  generate(job), list, download
     routes_qa.py         ask (SSE stream), multi-doc
     routes_jobs.py       status polling, progress SSE
-  main.py              app wiring + static UI mount
-frontend/              React + Vite + TS + Tailwind
+  main.py              app wiring + router registration
+frontend/              Next.js App Router + React + TS + Tailwind
 ```
+
+---
+
+## 2.5 TDD method
+
+Every non-trivial feature follows red-green-refactor:
+
+- **Red:** write the smallest failing test or executable check for the next
+  behavior.
+- **Green:** implement the least code needed to pass.
+- **Refactor:** simplify once tests pass, without broad unrelated cleanup.
+- **Verify:** run the narrow test first, then the relevant backend/frontend
+  suite before handoff.
+
+Initial test targets:
+
+- Backend: token resolution without leaking secrets, health route, upload
+  validation, job status transitions, chunk citation integrity, unanswerable Q&A.
+- Ingestion: scanned PDF OCR path, embedded-text fast path, page-level caching.
+- Generation: structured quiz parsing, map-reduce summary shape, citation schema.
+- Frontend: upload queue validation, progress reconnect/poll fallback, artifact
+  tabs, citation chips, not-found and conflict states.
+
+The Ponytail and Karpathy skills keep this intentionally small: no testing
+framework gymnastics, no speculative abstractions, and no large mocks where a
+simple fake object or `assert`-based check proves the behavior.
 
 ---
 
@@ -152,24 +178,25 @@ Artifact kinds: `summary`, `script`, `audio`, `quiz`, `mindmap`, `slides`, `eli`
 ## 4. Phased execution (de-risk hard parts first)
 
 - **Phase 0 — Scaffold & backend auth spike.** Repo layout, `requirements.txt`,
-  `config.py` token loader, `LLMClient` (text/json/vision) verified against the
-  API, `/health`. Prompt library + cache scaffolding in from the start.
+  failing tests for `/health` and token resolution, `config.py` token loader,
+  `LLMClient` (text/json/vision) verified against the API. Prompt library +
+  cache scaffolding in from the start.
 - **Phase 1 — Ingestion.** PyMuPDF load/render, hybrid OCR (cached), chunking,
-  SQLite/files persistence. Prove it end-to-end on `RefrigeratorTSGuide.pdf`
-  (the scanned sample) via a small CLI.
+  SQLite/files persistence. Start with tests for scanned-page OCR fallback and
+  chunk page anchors, then prove end-to-end on `RefrigeratorTSGuide.pdf`.
 - **Phase 2 — Retrieval + grounded Q&A (single doc).** Hybrid retriever,
-  citation assembly, honest "not found". This is a core criterion → do it early.
+  citation assembly, honest "not found". Tests cover cited answers and refusals.
 - **Phase 3 — Summary, Quiz, Podcast script.** Map-reduce summary; structured
-  10-MCQ quiz; two-host script.
+  10-MCQ quiz; two-host script. Tests cover output schemas before prompts expand.
 - **Phase 4 — Audio.** Piper two-voice TTS → WAV, graceful degradation.
 - **Phase 5 — Jobs, background processing, caching, downloads.** Wire async job
   manager, polling + SSE progress, download endpoints.
 - **Phase 6 — Multi-doc Q&A + conflict detection.**
 - **Phase 7 — REST API polish + OpenAPI + error handling.**
-- **Phase 8 — Frontend.** Design pass per the skill, then build the SPA
+- **Phase 8 — Frontend.** Design pass per the skill, then build the Next.js app
   (upload → process → artifacts → Q&A → downloads), streaming, responsive.
 - **Phase 9 — Stretch + hardening.** Mind map, slides, ELI; tests; README;
-  ARCHITECTURE.md; Dockerfile; logging. (Demo video recorded by the human.)
+  architecture sync; Dockerfile; logging. (Demo video recorded by the human.)
 
 Order rationale: the two riskiest, highest-signal capabilities — **OCR on
 scanned PDFs** and **grounded/cited retrieval** — land first, so the rest builds
@@ -194,3 +221,7 @@ on a proven core.
 Source code · README (setup/run/deps/config/limitations) · `ARCHITECTURE.md`
 (1–2 pp) · demo video (human-recorded). Bonus targeted: OCR, streaming,
 citations, Docker, logging, tests.
+
+Installed skills in use: `frontend-design`, `karpathy-guidelines`, `ponytail`,
+`ponytail-review`, plus the supporting Ponytail skills installed under
+`.agents/skills/`.

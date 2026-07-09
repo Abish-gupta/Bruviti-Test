@@ -55,7 +55,7 @@ forwarded dev URLs.
   - Audio outputs **WAV** stitched via Python's `wave` module (no ffmpeg needed);
     MP3 is optional via `lameenc`.
 - Dev-server ports auto-forwarded to public HTTPS: **3000, 5173, 8000, 8080**.
-  Bind to `0.0.0.0`. The API/UI run on **8000**; Vite dev on **5173**.
+  Bind to `0.0.0.0`. FastAPI runs on **8000**; Next.js runs on **3000**.
 
 ## Architecture at a glance
 
@@ -70,7 +70,7 @@ backend (FastAPI, :8000)
   app/jobs/                async job manager + status/polling + SSE progress
   app/storage/             SQLite (metadata) + per-document filesystem workspace
   app/api/                 routers: documents, artifacts, qa, jobs
-frontend (React+Vite+TS+Tailwind, built → served by FastAPI static)
+frontend (Next.js App Router + React + TS + Tailwind, :3000)
 docs/                      ASSIGNMENT.md, PLAN.md, ARCHITECTURE.md
 ```
 
@@ -81,6 +81,8 @@ every generated fact in Q&A carries a `doc + page` citation and the system says
 
 ## Conventions
 
+- Use TDD for non-trivial behavior: failing focused test/check first, minimal
+  implementation second, refactor only after green.
 - **Prompts live in `app/prompts/`**, loaded by name via `PromptLibrary`. Do not
   embed long prompts inline in code (Stretch Goal 5).
 - **Structured outputs** use Anthropic tool-use with an `input_schema`; parse the
@@ -98,13 +100,13 @@ every generated fact in Q&A carries a `doc + page` citation and the system says
 ```bash
 # backend deps
 uv pip install -r backend/requirements.txt
-# run API + UI on the forwarded port
+# run API
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --app-dir backend
-# frontend dev (optional, hot reload)
-cd frontend && npm install && npm run dev -- --host 0.0.0.0   # :5173
+# frontend dev
+cd frontend && npm install && npm run dev -- --hostname 0.0.0.0 --port 3000
 ```
 
-Public URLs: API/UI → `...-8000-...w.modal.host`, Vite → `...-5173-...`.
+Public URLs: API → `...-8000-...w.modal.host`, Next.js → `...-3000-...`.
 
 ## Frontend design
 
@@ -113,6 +115,16 @@ Follow it: pick a distinctive, subject-grounded visual identity (not the generic
 cream-serif / black-acid-green defaults), one signature element, disciplined
 type scale, accessible + responsive + reduced-motion. Copy is design material —
 plain, active-voice, end-user framed.
+
+## Coding skills
+
+Installed skills to apply during implementation:
+
+- `karpathy-guidelines`: surface assumptions, keep changes surgical, define
+  verifiable success criteria.
+- `ponytail`: simplest working code, standard library/native features first, no
+  speculative abstractions.
+- `ponytail-review`: final complexity pass to identify code we can delete.
 
 ## Gotchas
 
