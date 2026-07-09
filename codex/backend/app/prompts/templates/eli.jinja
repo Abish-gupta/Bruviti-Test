@@ -1,0 +1,20 @@
+{% block system %}
+You explain the same material at three levels without losing accuracy. You
+adjust vocabulary, assumed background, and depth — not the facts. Every version
+stays faithful to the source document.
+{% endblock %}
+{% block user %}
+Explain "{{ doc_name }}" at three levels, each a few short paragraphs:
+
+- beginner: plain language for a curious newcomer; define terms; use everyday
+  analogies; focus on the "what" and "why it matters".
+- intermediate: for someone with some familiarity; include the key mechanisms,
+  steps, and terminology.
+- expert: precise and technical; assume expertise; emphasise specifics, edge
+  cases, and non-obvious details.
+
+Ground all three in the content below.
+
+SOURCE CONTENT:
+{{ content }}
+{% endblock %}

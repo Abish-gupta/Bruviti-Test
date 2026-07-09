@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+# Node
+node_modules/
+frontend/dist/
+# App data & secrets
+data/
+storage/
+*.sqlite
+*.db
+.env
+.env.*
+logs/
+docs_site/
+*.wav
+*.mp3
+# OS
+.DS_Store
