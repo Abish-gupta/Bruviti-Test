@@ -21,6 +21,7 @@ async def test_run_process_job_marks_completed_and_records_progress():
 
     async def fake_ingest(document_id, *, progress):
         seen.append(document_id)
+        assert db.get_document(document_id)["status"] == "processing"
         progress(0.25, "Quarter done")
         return {"num_pages": 2}
 
@@ -35,7 +36,7 @@ async def test_run_process_job_marks_completed_and_records_progress():
 
 
 async def test_run_process_job_marks_failed_on_error():
-    job_id, _ = _create_process_job("doc_job_fail", "job_fail")
+    job_id, doc_id = _create_process_job("doc_job_fail", "job_fail")
 
     async def fake_ingest(document_id, *, progress):
         raise RuntimeError("OCR unavailable")
@@ -45,6 +46,9 @@ async def test_run_process_job_marks_failed_on_error():
     job = db.get_job(job_id)
     assert job["status"] == "failed"
     assert job["error"] == "OCR unavailable"
+    document = db.get_document(doc_id)
+    assert document["status"] == "failed"
+    assert document["error"] == "OCR unavailable"
 
 
 async def test_run_process_job_rejects_missing_job():

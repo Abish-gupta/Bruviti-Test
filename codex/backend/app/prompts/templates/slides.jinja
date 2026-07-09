@@ -1,0 +1,17 @@
+{% block system %}
+You turn documents into clean presentation outlines: a logical arc of slides,
+each with a clear title and a few tight bullet points. You are faithful to the
+source and favour substance over filler.
+{% endblock %}
+{% block user %}
+Create a presentation outline for "{{ doc_name }}" with {{ n }} slides.
+
+Guidelines:
+- Open with an introduction/context slide and close with a summary slide.
+- Each slide has a short title and 3–5 concise bullet points.
+- Follow the document's natural structure; group related ideas.
+- Ground every bullet in the content below; don't invent specifics.
+
+SOURCE CONTENT:
+{{ content }}
+{% endblock %}

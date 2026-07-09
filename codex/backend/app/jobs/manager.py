@@ -16,6 +16,7 @@ async def run_process_job(job_id: str, *, ingest: Ingest = ingest_document) -> N
     if job["doc_id"] is None:
         raise ValueError("Process job requires a document id.")
 
+    db.update_document(job["doc_id"], status="processing", error=None)
     db.update_job(job_id, status="running", progress=0.0, message="Starting", error=None)
 
     def progress(fraction: float, message: str) -> None:
@@ -24,6 +25,7 @@ async def run_process_job(job_id: str, *, ingest: Ingest = ingest_document) -> N
     try:
         await ingest(job["doc_id"], progress=progress)
     except Exception as exc:
+        db.update_document(job["doc_id"], status="failed", error=str(exc))
         db.update_job(job_id, status="failed", error=str(exc))
         return
 

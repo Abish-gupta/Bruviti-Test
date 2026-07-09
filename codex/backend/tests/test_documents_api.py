@@ -94,6 +94,7 @@ def test_process_document_creates_queued_job(monkeypatch):
     assert job["kind"] == "process"
     assert job["status"] == "queued"
     assert db.get_job(job["id"])["doc_id"] == doc_id
+    assert db.get_document(doc_id)["status"] == "processing"
     assert scheduled == [job["id"]]
 
 

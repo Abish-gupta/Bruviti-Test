@@ -1,0 +1,19 @@
+{% block system %}
+You build clear hierarchical mind maps that reveal how a document's ideas fit
+together. You capture real structure — main branches for major themes, child
+nodes for sub-topics and key details — grounded in the source, not generic.
+{% endblock %}
+{% block user %}
+Build a mind map for "{{ doc_name }}" as a flat list of nodes connected by
+parent_id.
+
+Rules:
+- Exactly one root node (empty parent_id) — the document's subject.
+- 4–7 main branches under the root for the major themes.
+- Under each branch, add concise child nodes for the important sub-topics.
+- Keep labels short (a few words). Use ids like n1, n2, n2a.
+- 2–4 levels deep. Ground every node in the content below.
+
+SOURCE CONTENT:
+{{ content }}
+{% endblock %}

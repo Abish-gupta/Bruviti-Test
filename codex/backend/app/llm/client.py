@@ -14,7 +14,6 @@ Swapping providers means reimplementing this class; nothing else changes.
 
 from __future__ import annotations
 
-import asyncio
 import base64
 from functools import lru_cache
 from typing import Any, AsyncIterator, Sequence

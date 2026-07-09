@@ -51,6 +51,7 @@ def process_document(doc_id: str, background_tasks: BackgroundTasks) -> dict:
     if db.get_document(doc_id) is None:
         raise HTTPException(status_code=404, detail="Document not found.")
 
+    db.update_document(doc_id, status="processing", error=None)
     job_id = f"job_{uuid.uuid4().hex[:12]}"
     db.create_job(job_id, "process", doc_id)
     background_tasks.add_task(run_process_job, job_id)

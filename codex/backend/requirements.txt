@@ -22,8 +22,10 @@ fastembed==0.5.1          # optional embeddings (ONNX, no torch); code degrades 
 # Prompts / templating
 Jinja2==3.1.5
 
-# TTS (optional; code degrades gracefully if missing)
-piper-tts==1.2.0
+# TTS (offline neural; voices auto-download from HuggingFace on first use).
+# Code degrades to a valid silent WAV if unavailable.
+piper-tts==1.4.2
 
 # Tests
 pytest==8.3.4
+pytest-asyncio==0.25.2
